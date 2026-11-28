@@ -1,0 +1,6 @@
+.git
+.env
+website/.env
+node_modules
+dist
+coverage
