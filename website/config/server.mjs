@@ -40,6 +40,34 @@ export async function createServer(app) {
 }
 
 /**
+ * Start the server and register handlers to stop it on process termination.
+ * @param {import("express").Express} app The Express application to serve
+ * @returns {Promise<import("node:http").Server>} The listening HTTP server.
+ */
+export async function startServer(app) {
+  const server = await createServer(app);
+
+  /**
+   * Close the server on termination and report shutdown failures.
+   * @returns {Promise<void>}
+   */
+  async function handleTermination() {
+    try {
+      await shutdownServer(server);
+    } catch (error) {
+      console.error("Unable to stop server:", error);
+      process.exitCode = 1;
+    }
+  }
+
+  for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.once(signal, handleTermination);
+  }
+
+  return server;
+}
+
+/**
  * Properly close the server if it is still open and propagate any shutdown error.
  * @param {import("node:http").Server | null | undefined} server The server to close
  * @returns {Promise<void>} Resolves when server is closed; rejects if closing fails.

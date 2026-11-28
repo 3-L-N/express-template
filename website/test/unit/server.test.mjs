@@ -1,7 +1,11 @@
 import assert from "node:assert";
 import { EventEmitter } from "node:events";
 import { afterEach, describe, it } from "node:test";
-import { createServer, shutdownServer } from "../../config/server.mjs";
+import {
+  createServer,
+  shutdownServer,
+  startServer,
+} from "../../config/server.mjs";
 import express from "express";
 
 const app = express();
@@ -98,5 +102,84 @@ describe("Server shutdown", () => {
       },
     };
     await assert.rejects(shutdownServer(server), /close failed/);
+  });
+});
+
+describe("Server lifecycle", () => {
+  it("starts the server, registers termination handlers, and shuts down on a signal", async (t) => {
+    t.mock.method(console, "log", function discardLog() {});
+    const registered = {};
+    t.mock.method(
+      process,
+      "once",
+      function captureSignalHandler(signal, callback) {
+        registered[signal] = callback;
+        return process;
+      },
+    );
+
+    const server = await startServer(app);
+    try {
+      assert.equal(server.listening, true);
+      assert.deepStrictEqual(Object.keys(registered).sort(), [
+        "SIGINT",
+        "SIGTERM",
+      ]);
+      await registered.SIGINT();
+      assert.equal(server.listening, false);
+    } finally {
+      if (server.listening) {
+        await shutdownServer(server);
+      }
+    }
+  });
+
+  it("logs shutdown failures and sets a failing exit code", async (t) => {
+    const previousExitCode = process.exitCode;
+    const registered = {};
+    const errorLog = t.mock.method(
+      console,
+      "error",
+      function discardError() {},
+    );
+    t.mock.method(console, "log", function discardLog() {});
+    t.mock.method(
+      process,
+      "once",
+      function captureSignalHandler(signal, callback) {
+        registered[signal] = callback;
+        return process;
+      },
+    );
+
+    const server = new EventEmitter();
+    server.address = function getServerAddress() {
+      return { address: "127.0.0.1", port: 4321 };
+    };
+    server.close = function failToClose(callback) {
+      callback(new Error("close failed"));
+    };
+    const appWithFailedClose = {
+      listen: function listen() {
+        process.nextTick(function emitListening() {
+          server.listening = true;
+          server.emit("listening");
+        });
+        return server;
+      },
+    };
+
+    try {
+      await startServer(appWithFailedClose);
+      await registered.SIGTERM();
+
+      assert.equal(process.exitCode, 1);
+      assert.deepStrictEqual(errorLog.mock.calls[0].arguments, [
+        "Unable to stop server:",
+        new Error("close failed"),
+      ]);
+    } finally {
+      process.exitCode = previousExitCode;
+    }
   });
 });
