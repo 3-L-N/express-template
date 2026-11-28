@@ -19,8 +19,14 @@ describe("entry point", () => {
       },
     });
 
-    const { app } = await import("../../config/app.mjs");
-    const originalListen = app.listen;
+    const app = {};
+    const createApp = t.mock.fn(function mockCreateApp() {
+      return app;
+    });
+    mock.module("../../config/app.mjs", {
+      exports: { default: createApp },
+    });
+
     const registered = {};
     const fakeServer = new EventEmitter();
     fakeServer.address = function getFakeServerAddress() {
@@ -59,6 +65,7 @@ describe("entry point", () => {
       await import("../../config/index.mjs");
 
       assert.equal(build.mock.callCount(), 1);
+      assert.equal(createApp.mock.callCount(), 1);
       assert.deepStrictEqual(Object.keys(registered).sort(), [
         "SIGINT",
         "SIGTERM",
@@ -66,7 +73,6 @@ describe("entry point", () => {
       await registered.SIGINT();
       await registered.SIGTERM();
     } finally {
-      app.listen = originalListen;
       process.argv[1] = originalArgv1;
     }
   });

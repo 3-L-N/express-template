@@ -16,7 +16,8 @@ async function createServerAt(app, host, port) {
 
   console.log(
     "Server listening at http://" +
-      (process.env.DOMAIN ?? `${host}:${server.address().port}`),
+      //(process.env.DOMAIN ?? `${host}:${server.address().port}`),
+      `${host}:${server.address().port}`,
   );
 
   server.on("error", function handleServerError(error) {

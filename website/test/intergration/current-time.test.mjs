@@ -1,11 +1,13 @@
 import assert from "node:assert";
 import request from "supertest";
-import { app } from "../../config/app.mjs";
+import createApp from "../../config/app.mjs";
 import { describe, it, beforeEach } from "node:test";
 import { fileURLToPath } from "node:url";
 import { silenceOutput } from "../helpers.mjs";
 
 describe("app", () => {
+  const app = createApp();
+
   beforeEach(function silenceTestOutput(t) {
     silenceOutput(t);
   });

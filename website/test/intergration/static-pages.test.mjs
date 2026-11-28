@@ -1,12 +1,14 @@
 import assert from "node:assert";
 import request from "supertest";
 import { describe, it, beforeEach } from "node:test";
-import { app } from "../../config/app.mjs";
+import createApp from "../../config/app.mjs";
 import { silenceOutput } from "../helpers.mjs";
 
 const baseUrl = new URL("http://localhost");
 
 describe("static pages", () => {
+  const app = createApp();
+
   beforeEach(function silenceTestOutput(t) {
     silenceOutput(t);
   });

@@ -1,10 +1,12 @@
 import assert from "node:assert";
 import request from "supertest";
 import { describe, it, beforeEach } from "node:test";
-import { app } from "../../config/app.mjs";
+import createApp from "../../config/app.mjs";
 import { silenceOutput } from "../helpers.mjs";
 
 describe("private page", () => {
+  const app = createApp();
+
   beforeEach(function silenceTestOutput(t) {
     silenceOutput(t);
   });
