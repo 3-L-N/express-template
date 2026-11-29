@@ -1,102 +1,212 @@
-import assert from "node:assert";
+import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { afterEach, describe, it } from "node:test";
-import { createServer, shutdownServer } from "../../config/server.mjs";
-import express from "express";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
 
-const app = express();
+import { startServer } from "../../config/server.mjs";
 
-describe("Server creation", () => {
-  const host = "127.0.0.2";
-  const port = 50000;
-  let previousEnv = { ...process.env };
+function createFakeServer({ listening = true, closeError } = {}) {
+  const server = new EventEmitter();
+  server.listening = listening;
+  server.address = function getAddress() {
+    return { port: 4321 };
+  };
+  server.close = mock.fn(function closeServer(callback) {
+    callback(closeError);
+  });
 
-  // Delete the server after each test without calling "shutdown"
-  let server;
-  afterEach(async function restoreServerState() {
-    process.env = { ...previousEnv };
-    if (server?.listening) {
-      await new Promise(function closeTestServer(resolve, reject) {
-        server.close(function handleTestServerClose(error) {
-          if (error) {
-            reject(error);
-            return;
-          }
-          resolve();
-        });
+  return server;
+}
+
+function createFakeApp(server) {
+  return {
+    listen: mock.fn(function listen(port, host) {
+      assert.equal(port, 3000);
+      assert.equal(host, "127.0.0.1");
+      queueMicrotask(function emitListening() {
+        server.emit("listening");
       });
+      return server;
+    }),
+  };
+}
+
+describe("startServer", () => {
+  let originalHost;
+  let originalPort;
+  let originalExitCode;
+
+  beforeEach(() => {
+    originalHost = process.env.HOST;
+    originalPort = process.env.PORT;
+    originalExitCode = process.exitCode;
+    delete process.env.HOST;
+    delete process.env.PORT;
+    process.exitCode = undefined;
+  });
+
+  afterEach(() => {
+    if (originalHost === undefined) {
+      delete process.env.HOST;
+    } else {
+      process.env.HOST = originalHost;
     }
+
+    if (originalPort === undefined) {
+      delete process.env.PORT;
+    } else {
+      process.env.PORT = originalPort;
+    }
+
+    process.exitCode = originalExitCode;
+    mock.restoreAll();
   });
 
-  it("uses default host and port when environment values are unset", async function usesDefaultHostAndPort(t) {
-    t.mock.method(console, "log", function discardLog() {});
-    server = await createServer(app);
-    assert.equal(server.address().port, 3000);
-    assert.equal(server.address().address, "127.0.0.1");
-  });
+  it("starts on default host and port and registers termination handlers", async () => {
+    const server = createFakeServer();
+    const app = createFakeApp(server);
+    const handlers = new Map();
 
-  it("uses the host and port from the environment", async (t) => {
-    process.env.HOST = host;
-    process.env.PORT = port;
-    t.mock.method(console, "log", function discardLog() {});
-    server = await createServer(app);
-    assert.equal(server.listening, true);
-    assert.equal(server.address().address, host);
-    assert.equal(server.address().port, port);
-  });
-
-  it("rejects if the server fails to listen", async (t) => {
-    t.mock.method(console, "log", function discardLog() {});
-    server = await createServer(app);
-    await assert.rejects(createServer(app), {
-      code: "EADDRINUSE",
+    mock.method(process, "once", function registerHandler(signal, handler) {
+      handlers.set(signal, handler);
+      return process;
     });
+    const log = mock.method(console, "log", function logMessage() {});
+
+    const result = await startServer(app);
+
+    assert.equal(result, server);
+    assert.equal(app.listen.mock.calls.length, 1);
+    assert.equal(log.mock.calls.length, 1);
+    assert.equal(handlers.size, 2);
+    assert.equal(handlers.has("SIGINT"), true);
+    assert.equal(handlers.has("SIGTERM"), true);
   });
 
-  it("handles errors", async (t) => {
-    t.mock.method(console, "log", function discardLog() {});
-    const errorLog = t.mock.method(
-      console,
-      "error",
-      function discardError() {},
-    );
+  it("uses HOST and PORT environment variables", async () => {
+    process.env.HOST = "0.0.0.0";
+    process.env.PORT = "8080";
 
-    server = await createServer(app);
-    const exitCode = process.exitCode;
-    const error = new Error("Fake test error");
-    try {
-      server.emit("error", error);
-      assert.equal(process.exitCode, 1);
-      assert.deepStrictEqual(errorLog.mock.calls[0].arguments, [
-        "Unable to start server:",
-        error,
-      ]);
-    } finally {
-      process.exitCode = exitCode;
-    }
-  });
-});
-
-describe("Server shutdown", () => {
-  it("works on a running server", async (t) => {
-    t.mock.method(console, "log", function discardLog() {});
-    const server = await createServer(app);
-    await shutdownServer(server);
-    assert.equal(server.listening, false);
-  });
-
-  it("ignores a missing server", async () => {
-    await shutdownServer(new EventEmitter());
-    await shutdownServer(undefined);
-  });
-
-  it("rejects when closing fails", async () => {
-    const server = {
-      listening: true,
-      close: function closeWithError(callback) {
-        callback(new Error("close failed"));
-      },
+    const server = createFakeServer();
+    const app = {
+      listen: mock.fn(function listen(port, host) {
+        assert.equal(port, 8080);
+        assert.equal(host, "0.0.0.0");
+        queueMicrotask(function emitListening() {
+          server.emit("listening");
+        });
+        return server;
+      }),
     };
-    await assert.rejects(shutdownServer(server), /close failed/);
+
+    mock.method(process, "once", function registerHandler() {
+      return process;
+    });
+    mock.method(console, "log", function logMessage() {});
+
+    const result = await startServer(app);
+
+    assert.equal(result, server);
+  });
+
+  it("closes a listening server during termination", async () => {
+    const server = createFakeServer();
+    const app = createFakeApp(server);
+    let handler;
+
+    mock.method(
+      process,
+      "once",
+      function registerHandler(signal, registeredHandler) {
+        if (signal === "SIGTERM") {
+          handler = registeredHandler;
+        }
+        return process;
+      },
+    );
+    mock.method(console, "log", function logMessage() {});
+
+    await startServer(app);
+    await handler();
+
+    assert.equal(server.close.mock.calls.length, 1);
+  });
+
+  it("reports and records a shutdown failure", async () => {
+    const shutdownError = new Error("close failed");
+    const server = createFakeServer({ closeError: shutdownError });
+    const app = createFakeApp(server);
+    let handler;
+
+    mock.method(
+      process,
+      "once",
+      function registerHandler(signal, registeredHandler) {
+        if (signal === "SIGINT") {
+          handler = registeredHandler;
+        }
+        return process;
+      },
+    );
+    mock.method(console, "log", function logMessage() {});
+    const error = mock.method(console, "error", function logError() {});
+
+    await startServer(app);
+    await handler();
+
+    assert.equal(server.close.mock.calls.length, 1);
+    assert.equal(error.mock.calls.length, 1);
+    assert.equal(
+      error.mock.calls[0].arguments[0],
+      "Unable to stop server safely:",
+    );
+    assert.equal(error.mock.calls[0].arguments[1], shutdownError);
+    assert.equal(process.exitCode, 1);
+  });
+
+  it("does not close a server that is not listening", async () => {
+    const server = createFakeServer({ listening: false });
+    const app = createFakeApp(server);
+    let handler;
+
+    mock.method(
+      process,
+      "once",
+      function registerHandler(signal, registeredHandler) {
+        if (signal === "SIGTERM") {
+          handler = registeredHandler;
+        }
+        return process;
+      },
+    );
+    mock.method(console, "log", function logMessage() {});
+
+    await startServer(app);
+    await handler();
+
+    assert.equal(server.close.mock.calls.length, 0);
+  });
+
+  it("reports server startup errors", async () => {
+    const server = createFakeServer();
+    const app = createFakeApp(server);
+    let serverErrorHandler;
+
+    mock.method(process, "once", function registerHandler() {
+      return process;
+    });
+    mock.method(console, "log", function logMessage() {});
+    const error = mock.method(console, "error", function logError() {});
+
+    await startServer(app);
+    assert.equal(server.listenerCount("error"), 1);
+
+    serverErrorHandler = server.listeners("error")[0];
+    const startupError = new Error("listen failed");
+    serverErrorHandler(startupError);
+
+    assert.equal(error.mock.calls.length, 1);
+    assert.equal(error.mock.calls[0].arguments[0], "Unable to start server:");
+    assert.equal(error.mock.calls[0].arguments[1], startupError);
+    assert.equal(process.exitCode, 1);
   });
 });

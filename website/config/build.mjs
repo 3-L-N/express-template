@@ -12,14 +12,14 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { minify as minifyJavaScript } from "terser";
-import {
-  privateViewsSourcePath,
-  privateViewsPath,
-  publicViewsSourcePath,
-  publicViewsPath,
-} from "../constants.mjs";
+import { fileURLToPath } from "node:url";
+import { privateViewsPath, publicViewsPath } from "../constants.mjs";
+
+const viewsPath = fileURLToPath(new URL("../views/", import.meta.url));
+const publicViewsSourcePath = join(viewsPath, "public");
+const privateViewsSourcePath = join(viewsPath, "private");
 
 const HTML_MINIFY_OPTIONS = {
   collapseWhitespace: true,
@@ -62,18 +62,20 @@ export async function engine(filePath, options, callback) {
 
 /**
  * Build all static files.
+ * @param {boolean} [logBuildTime=true] - Whether to log the build duration.
  * @param {string} [publicViewPath] - Public output base path.
  * @param {string} [privateViewPath] - Private output base path.
  * @param {string} [publicBuildPath] - Public source base path.
  * @param {string} [privateBuildPath] - Private source base path.
  */
 export async function build(
+  logBuildTime = true,
   publicViewPath = publicViewsPath,
   privateViewPath = privateViewsPath,
   publicBuildPath = publicViewsSourcePath,
   privateBuildPath = privateViewsSourcePath,
 ) {
-  const startTime = process.hrtime.bigint();
+  const startTime = logBuildTime ? process.hrtime.bigint() : null;
 
   // Delete previous folders first as their contents may be too old
   await Promise.all([
@@ -86,10 +88,12 @@ export async function build(
     buildFolder(privateBuildPath, privateViewPath),
   ]);
 
-  const elapsedMilliseconds = Math.round(
-    Number(process.hrtime.bigint() - startTime) / 1e6,
-  );
-  console.log(`Static files built in ${elapsedMilliseconds}ms`);
+  if (logBuildTime) {
+    const elapsedMilliseconds = Math.round(
+      Number(process.hrtime.bigint() - startTime) / 1e6,
+    );
+    console.log(`Static files built in ${elapsedMilliseconds}ms`);
+  }
 }
 
 /**

@@ -1,0 +1,13 @@
+services:
+  webapp:
+    build: .
+    env_file: "website/.env"
+    environment:
+      HOST: "0.0.0.0"
+    ports:
+      - "80:80"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

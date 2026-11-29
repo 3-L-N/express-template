@@ -11,27 +11,35 @@ import compression from "compression";
 import helmet from "helmet";
 import logger from "morgan";
 
-export const app = express();
+/**
+ * Create and configure an Express application.
+ * @returns {import("express").Express} The configured application.
+ */
+export default function createApp() {
+  const app = express();
 
-// Add functions and view engines to the app so they can be used anywhere
-app.response.sendPrivateFile = mw.sendPrivateFile;
-app.response.sendDynamicFile = mw.sendDynamicFile;
-app.set("view engine", "ejs");
-app.engine("ejs", engine);
+  // Add functions and view engines to the app so they can be used anywhere
+  app.response.sendPrivateFile = mw.sendPrivateFile;
+  app.response.sendDynamicFile = mw.sendDynamicFile;
+  app.set("view engine", "ejs");
+  app.engine("ejs", engine);
 
-// Register general middleware
-applySecurityMiddleware(app);
-app.use(logger("dev"));
-app.use(compression()); // For high-traffic production sites, configure compression w/ reverse proxy.
+  // Register general middleware
+  applySecurityMiddleware(app);
+  app.use(logger("dev"));
+  app.use(compression()); // For high-traffic production sites, configure compression w/ reverse proxy.
 
-// Register middleware to serve content
-app.use("/", routes);
-app.use(mw.redirectToFormattedURL);
-app.use(mw.staticFiles);
+  // Register middleware to serve content
+  app.use("/", routes);
+  app.use(mw.redirectToFormattedURL);
+  app.use(mw.staticFiles);
 
-// Error handling
-app.use(mw.notFound);
-app.use(mw.errorHandler);
+  // Error handling
+  app.use(mw.notFound);
+  app.use(mw.errorHandler);
+
+  return app;
+}
 
 /**
  * Register security middleware
