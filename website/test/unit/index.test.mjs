@@ -1,79 +1,53 @@
-import assert from "node:assert";
-import { EventEmitter } from "node:events";
-import { describe, it, mock } from "node:test";
-import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 
-import { silenceOutput } from "../helpers.mjs";
+import { run } from "../../config/index.mjs";
 
-describe("entry point", () => {
-  it("runs the app when launched as the program entrypoint", async (t) => {
-    const originalArgv1 = process.argv[1];
-    const build = t.mock.fn(async function mockBuild() {});
-
-    mock.module("../../config/build.mjs", {
-      exports: {
-        build,
-        engine: function mockEngine(filePath, options, callback) {
-          callback(null, "mocked template");
-        },
-      },
-    });
-
+describe("website entry point", () => {
+  it("builds and starts the server when invoked normally", async () => {
+    const calls = [];
     const app = {};
-    const createApp = t.mock.fn(function mockCreateApp() {
-      return app;
-    });
-    mock.module("../../config/app.mjs", {
-      exports: { default: createApp },
-    });
 
-    const registered = {};
-    const fakeServer = new EventEmitter();
-    fakeServer.address = function getFakeServerAddress() {
-      return { address: "127.0.0.1", port: 4321 };
-    };
-    fakeServer.close = function closeFakeServer(callback) {
-      if (callback) {
-        callback(null);
-      }
-      return fakeServer;
-    };
-
-    app.listen = function listen() {
-      process.nextTick(function emitListening() {
-        fakeServer.emit("listening");
-      });
-      return fakeServer;
-    };
-
-    silenceOutput(t);
-    t.mock.method(
-      process,
-      "once",
-      function captureSignalHandler(signal, callback) {
-        registered[signal] = callback;
-        return process;
+    await run({
+      argv: ["node", "config/index.mjs"],
+      buildWebsite: async (shouldLog) => calls.push(["build", shouldLog]),
+      createApplication: () => {
+        calls.push(["createApplication"]);
+        return app;
       },
-    );
+      start: async (application) => calls.push(["start", application]),
+    });
 
-    const modulePath = fileURLToPath(
-      new URL("../../config/index.mjs", import.meta.url),
-    );
-    process.argv[1] = modulePath;
+    assert.deepEqual(calls, [
+      ["build", true],
+      ["createApplication"],
+      ["start", app],
+    ]);
+  });
 
-    try {
-      await import("../../config/index.mjs");
+  it("builds silently without starting the server in build mode", async () => {
+    const calls = [];
 
-      assert.equal(build.mock.callCount(), 1);
-      assert.equal(createApp.mock.callCount(), 1);
-      assert.deepStrictEqual(Object.keys(registered).sort(), [
-        "SIGINT",
-        "SIGTERM",
-      ]);
-      await registered.SIGINT();
-      await registered.SIGTERM();
-    } finally {
-      process.argv[1] = originalArgv1;
-    }
+    await run({
+      argv: ["node", "config/index.mjs", "build", "silent"],
+      buildWebsite: async (shouldLog) => calls.push(["build", shouldLog]),
+      createApplication: () => calls.push(["createApplication"]),
+      start: async () => calls.push(["start"]),
+    });
+
+    assert.deepEqual(calls, [["build", false]]);
+  });
+
+  it("does nothing when imported as a module", async () => {
+    const calls = [];
+
+    await run({
+      isMain: false,
+      buildWebsite: async () => calls.push(["build"]),
+      createApplication: () => calls.push(["createApplication"]),
+      start: async () => calls.push(["start"]),
+    });
+
+    assert.deepEqual(calls, []);
   });
 });

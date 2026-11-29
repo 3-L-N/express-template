@@ -2,10 +2,12 @@
  * @file Helper functions used in tests.
  */
 
+import createApp from "../config/app.mjs";
+
 /**
- * Silence output to the terminal during this test
- * @param {object} t - The test context object provided by the test runner.
+ * Builds static files and return a server if required
+ * @returns {Promise<import("express").Express>} The configured application.
  */
-export function silenceOutput(t) {
-  t.mock.method(console, "log", function discardLog() {});
+export async function getServer() {
+  return createApp();
 }

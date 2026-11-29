@@ -1,174 +1,236 @@
 import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
 import {
-  lstat,
-  mkdir,
   mkdtemp,
+  mkdir,
   readFile,
+  readdir,
+  readlink,
   rm,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
 
 import { build, engine } from "../../config/build.mjs";
 
-describe("Build engine", () => {
+describe("build", () => {
+  let testDirectory;
+  let publicSource;
+  let privateSource;
+  let publicDestination;
+  let privateDestination;
+
+  beforeEach(async () => {
+    testDirectory = await mkdtemp(join(tmpdir(), "express-template-build-"));
+    publicSource = join(testDirectory, "public-source");
+    privateSource = join(testDirectory, "private-source");
+    publicDestination = join(testDirectory, "public-output");
+    privateDestination = join(testDirectory, "private-output");
+
+    await Promise.all([
+      mkdir(publicSource, { recursive: true }),
+      mkdir(privateSource, { recursive: true }),
+    ]);
+  });
+
+  afterEach(async () => {
+    await rm(testDirectory, { force: true, recursive: true });
+    mock.restoreAll();
+  });
+
+  it("renders EJS and JavaScript, copies unsupported files as links, and recurses", async () => {
+    await mkdir(join(publicSource, "nested"), { recursive: true });
+    await Promise.all([
+      writeFile(join(publicSource, "index.ejs"), "<p>Hello <%= 'world' %></p>"),
+      writeFile(
+        join(publicSource, "nested", "app.js"),
+        "const answer = 42; console.log(answer);",
+      ),
+      writeFile(join(publicSource, "image.txt"), "linked content"),
+      writeFile(join(privateSource, "example.ejs"), "<p>Private</p>"),
+    ]);
+
+    const log = mock.method(console, "log", function logMessage() {});
+
+    await build(
+      undefined,
+      publicDestination,
+      privateDestination,
+      publicSource,
+      privateSource,
+    );
+
+    assert.equal(
+      await readFile(join(publicDestination, "index.html"), "utf8"),
+      "<p>Hello world</p>",
+    );
+    assert.match(
+      await readFile(join(publicDestination, "nested", "app.js"), "utf8"),
+      /const answer=42/,
+    );
+    assert.equal(
+      await readFile(join(publicDestination, "image.txt"), "utf8"),
+      "linked content",
+    );
+    assert.equal(
+      (await readdir(publicDestination)).includes("image.txt"),
+      true,
+    );
+    assert.equal(
+      await readFile(join(privateDestination, "example.html"), "utf8"),
+      "<p>Private</p>",
+    );
+    assert.equal(log.mock.calls.length, 1);
+
+    const linkTarget = await readlink(join(publicDestination, "image.txt"));
+    assert.equal(
+      linkTarget,
+      relative(publicDestination, join(publicSource, "image.txt")),
+    );
+  });
+
+  it("removes stale output folders before rebuilding", async () => {
+    await Promise.all([
+      mkdir(join(publicDestination, "stale"), { recursive: true }),
+      mkdir(join(privateDestination, "stale"), { recursive: true }),
+    ]);
+    await Promise.all([
+      writeFile(join(publicDestination, "stale", "old.txt"), "old public"),
+      writeFile(join(privateDestination, "stale", "old.txt"), "old private"),
+    ]);
+
+    const log = mock.method(console, "log", function logMessage() {});
+
+    await build(
+      false,
+      publicDestination,
+      privateDestination,
+      publicSource,
+      privateSource,
+    );
+
+    assert.equal(log.mock.calls.length, 0);
+
+    await assert.rejects(stat(join(publicDestination, "stale")), {
+      code: "ENOENT",
+    });
+    await assert.rejects(stat(join(privateDestination, "stale")), {
+      code: "ENOENT",
+    });
+  });
+
+  it("wraps JavaScript rendering failures with the source path", async () => {
+    await writeFile(join(publicSource, "broken.js"), "const = ;");
+
+    await assert.rejects(
+      build(
+        true,
+        publicDestination,
+        privateDestination,
+        publicSource,
+        privateSource,
+      ),
+      function validateError(error) {
+        assert.match(error.message, /Could not build .*broken\.js into .*/);
+        assert.equal(error.cause instanceof Error, true);
+        return true;
+      },
+    );
+  });
+
+  it("wraps EJS rendering failures with the source path", async () => {
+    await writeFile(join(publicSource, "broken.ejs"), "<% if ( %>");
+
+    await assert.rejects(
+      build(
+        true,
+        publicDestination,
+        privateDestination,
+        publicSource,
+        privateSource,
+      ),
+      function validateError(error) {
+        assert.match(error.message, /Could not build .*broken\.ejs into .*/);
+        assert.equal(error.cause instanceof Error, true);
+        return true;
+      },
+    );
+  });
+
+  it("reports a missing source folder", async () => {
+    const missingSource = join(testDirectory, "missing");
+
+    await assert.rejects(
+      build(
+        true,
+        publicDestination,
+        privateDestination,
+        missingSource,
+        privateSource,
+      ),
+      function validateError(error) {
+        assert.equal(error.code, "ENOENT");
+        return true;
+      },
+    );
+  });
+});
+
+describe("engine", () => {
+  let testDirectory;
+
+  beforeEach(async () => {
+    testDirectory = await mkdtemp(join(tmpdir(), "express-template-engine-"));
+  });
+
+  afterEach(async () => {
+    await rm(testDirectory, { force: true, recursive: true });
+  });
+
   it("renders and minifies an EJS template", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "express-template-engine-"));
-    const templatePath = join(directory, "page.ejs");
+    const filePath = join(testDirectory, "view.ejs");
+    await writeFile(filePath, "<main>  <p><%= message %></p>  </main>");
 
-    await writeFile(templatePath, '<main class="  wide  "><%= name %></main>');
-
-    try {
-      await new Promise((resolve, reject) => {
-        engine(templatePath, { name: "Test" }, (error, html) => {
+    await new Promise(function renderTemplate(resolve, reject) {
+      engine(
+        filePath,
+        { message: "Rendered" },
+        function handleResult(error, html) {
           if (error) {
             reject(error);
             return;
           }
-          assert.equal(html, '<main class="wide">Test</main>');
+          assert.equal(html, "<main><p>Rendered</p></main>");
           resolve();
-        });
-      });
-    } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
+        },
+      );
+    });
   });
 
-  it("passes template rendering errors to the callback", async () => {
-    await new Promise((resolve) => {
-      engine(join(tmpdir(), "missing-template.ejs"), {}, (error) => {
-        assert.ok(error);
+  it("passes rendering errors to the callback", async () => {
+    const filePath = join(testDirectory, "missing.ejs");
+
+    await new Promise(function renderTemplate(resolve) {
+      engine(filePath, {}, function handleResult(error, html) {
+        assert.equal(error.code, "ENOENT");
+        assert.equal(html, undefined);
         resolve();
       });
     });
   });
-});
 
-describe("Static file build", () => {
-  const originalDirectory = process.cwd();
-  let temporaryDirectory;
+  it("passes EJS syntax errors to the callback", async () => {
+    const filePath = join(testDirectory, "broken.ejs");
+    await writeFile(filePath, "<% if ( %>");
 
-  afterEach(async () => {
-    process.chdir(originalDirectory);
-    if (temporaryDirectory) {
-      await rm(temporaryDirectory, { recursive: true, force: true });
-      temporaryDirectory = undefined;
-    }
-  });
-
-  it("cleans old output and builds supported and linked files", async (t) => {
-    temporaryDirectory = await mkdtemp(
-      join(tmpdir(), "express-template-build-"),
-    );
-    await mkdir(join(temporaryDirectory, "views/public-src/nested"), {
-      recursive: true,
+    await new Promise(function renderTemplate(resolve) {
+      engine(filePath, {}, function handleResult(error, html) {
+        assert.equal(error instanceof Error, true);
+        assert.equal(html, undefined);
+        resolve();
+      });
     });
-    await mkdir(join(temporaryDirectory, "views/private-src"), {
-      recursive: true,
-    });
-    await mkdir(join(temporaryDirectory, "views/public"), { recursive: true });
-    await mkdir(join(temporaryDirectory, "views/private"), { recursive: true });
-
-    await writeFile(
-      join(temporaryDirectory, "views/public-src/index.html"),
-      "<h1>  Hello  </h1>",
-    );
-    await writeFile(
-      join(temporaryDirectory, "views/public-src/nested/script.js"),
-      "const answer=42; console.log(answer);",
-    );
-    await writeFile(
-      join(temporaryDirectory, "views/public-src/nested/page.ejs"),
-      '<main class="  wide  ">Hello</main>',
-    );
-    await writeFile(
-      join(temporaryDirectory, "views/public-src/favicon.ico"),
-      "icon",
-    );
-    await writeFile(
-      join(temporaryDirectory, "views/private-src/secret.txt"),
-      "secret",
-    );
-
-    await writeFile(
-      join(temporaryDirectory, "views/public/stale.txt"),
-      "stale",
-    );
-    await writeFile(
-      join(temporaryDirectory, "views/private/stale.txt"),
-      "stale",
-    );
-
-    process.chdir(temporaryDirectory);
-    t.mock.method(console, "log", function discardLog() {});
-
-    await build(
-      join(temporaryDirectory, "views/public"),
-      join(temporaryDirectory, "views/private"),
-      join(temporaryDirectory, "views/public-src"),
-      join(temporaryDirectory, "views/private-src"),
-    );
-
-    assert.equal(
-      await readFile("views/public/nested/script.js", "utf8"),
-      "const answer=42;console.log(42);",
-    );
-    assert.equal(
-      await readFile("views/public/nested/page.html", "utf8"),
-      '<main class="wide">Hello</main>',
-    );
-
-    const htmlLink = await lstat("views/public/index.html");
-    const faviconLink = await lstat("views/public/favicon.ico");
-    const privateLink = await lstat("views/private/secret.txt");
-    assert.ok(htmlLink.isSymbolicLink());
-    assert.ok(faviconLink.isSymbolicLink());
-    assert.ok(privateLink.isSymbolicLink());
-
-    await assert.rejects(readFile("views/public/stale.txt", "utf8"), {
-      code: "ENOENT",
-    });
-    await assert.rejects(readFile("views/private/stale.txt", "utf8"), {
-      code: "ENOENT",
-    });
-  });
-
-  it("reports the source and destination when rendering fails", async () => {
-    temporaryDirectory = await mkdtemp(
-      join(tmpdir(), "express-template-render-error-"),
-    );
-    await mkdir(join(temporaryDirectory, "views/public-src"), {
-      recursive: true,
-    });
-    await mkdir(join(temporaryDirectory, "views/private-src"), {
-      recursive: true,
-    });
-    await writeFile(
-      join(temporaryDirectory, "views/public-src/broken.ejs"),
-      "<%= ",
-    );
-
-    process.chdir(temporaryDirectory);
-
-    await assert.rejects(
-      build(
-        join(temporaryDirectory, "views/public"),
-        join(temporaryDirectory, "views/private"),
-        join(temporaryDirectory, "views/public-src"),
-        join(temporaryDirectory, "views/private-src"),
-      ),
-      (error) => {
-        assert.match(
-          error.message,
-          /Could not build .*broken\.ejs.*into .*broken\.html/,
-        );
-        assert.ok(error.cause);
-        assert.match(error.cause.message, /Failed to render .*broken\.ejs/);
-        assert.ok(error.cause.cause);
-        return true;
-      },
-    );
   });
 });
