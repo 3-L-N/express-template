@@ -12,14 +12,14 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { minify as minifyJavaScript } from "terser";
-import {
-  privateViewsSourcePath,
-  privateViewsPath,
-  publicViewsSourcePath,
-  publicViewsPath,
-} from "../constants.mjs";
+import { fileURLToPath } from "node:url";
+import { privateViewsPath, publicViewsPath } from "../constants.mjs";
+
+const viewsPath = fileURLToPath(new URL("../views/", import.meta.url));
+const publicViewsSourcePath = join(viewsPath, "public");
+const privateViewsSourcePath = join(viewsPath, "private");
 
 const HTML_MINIFY_OPTIONS = {
   collapseWhitespace: true,

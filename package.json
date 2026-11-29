@@ -9,7 +9,7 @@
     "start": "cd website && node --env-file=.env config/index.mjs",
     "build": "cd website && node config/index.mjs build",
     "dev": "cd website && nodemon --env-file=.env config/index.mjs",
-    "test": "cd website && node config/index.mjs build silent && node --test --experimental-test-coverage --test-reporter=dot --test-coverage-include-all --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=100 test/unit/* test/integration/*",
+    "test": "cd website && node config/index.mjs build silent && node --test --experimental-test-coverage --test-reporter=dot --test-coverage-include-all --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=100",
     "lint": "eslint .",
     "prepare": "husky"
   },

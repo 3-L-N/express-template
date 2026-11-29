@@ -3,11 +3,11 @@ import express from "express";
 import { afterEach, before, beforeEach, describe, it } from "node:test";
 import request from "supertest";
 
+import createApp from "../../config/app.mjs";
 import { engine } from "../../config/build.mjs";
 import { errorHandler, sendDynamicFile } from "../../config/middleware.mjs";
-import { getServer } from "../helpers.mjs";
 
-const server = await getServer();
+const server = createApp();
 
 let errorApp;
 

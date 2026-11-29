@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import request from "supertest";
 
-import { getServer } from "../helpers.mjs";
+import createApp from "../../config/app.mjs";
 
-const server = await getServer();
+const server = createApp();
 
 describe("dynamic pages", () => {
   it("renders the current-time page", async () => {
