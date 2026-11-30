@@ -1,7 +1,7 @@
 This repository is a minimal Express.js website template
 
 - [Project layout](docs/layout.md)
-- [Project Conventions](docs/standards.md)
+- [Code Conventions](docs/javascript.md)
 - [Testing](docs/testing.md)
 
 ## Agent skills

@@ -3,6 +3,7 @@
  */
 
 import ejs from "ejs";
+import matter from "gray-matter";
 import { minify } from "html-minifier-terser";
 import {
   mkdir,
@@ -14,12 +15,14 @@ import {
 } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { minify as minifyJavaScript } from "terser";
+import { marked } from "marked";
 import { fileURLToPath } from "node:url";
 import { privateViewsPath, publicViewsPath } from "../constants.mjs";
 
 const viewsPath = fileURLToPath(new URL("../views/", import.meta.url));
 const publicViewsSourcePath = join(viewsPath, "public");
 const privateViewsSourcePath = join(viewsPath, "private");
+const markdownTemplatePath = join(viewsPath, "template/markdown.ejs");
 
 const HTML_MINIFY_OPTIONS = {
   collapseWhitespace: true,
@@ -78,15 +81,11 @@ export async function build(
   const startTime = logBuildTime ? process.hrtime.bigint() : null;
 
   // Delete previous folders first as their contents may be too old
-  await Promise.all([
-    rm(publicViewPath, { force: true, recursive: true }),
-    rm(privateViewPath, { force: true, recursive: true }),
-  ]);
+  await rm(publicViewPath, { force: true, recursive: true });
+  await rm(privateViewPath, { force: true, recursive: true });
 
-  await Promise.all([
-    buildFolder(publicBuildPath, publicViewPath),
-    buildFolder(privateBuildPath, privateViewPath),
-  ]);
+  await buildFolder(publicBuildPath, publicViewPath);
+  await buildFolder(privateBuildPath, privateViewPath);
 
   if (logBuildTime) {
     const elapsedMilliseconds = Math.round(
@@ -104,6 +103,7 @@ function canRender(file) {
   switch (file.slice(file.lastIndexOf("."))) {
     case ".js":
     case ".ejs":
+    case ".md":
       return true;
     default:
       return false;
@@ -117,17 +117,34 @@ function canRender(file) {
  * @returns {Promise<string>} The rendered and/or minified contents.
  */
 async function render(data, fileName) {
-  try {
-    if (fileName.endsWith(".js")) {
-      return (await minifyJavaScript(data)).code;
-    }
-    return await minify(
-      ejs.render(data, {}, { filename: fileName }),
-      HTML_MINIFY_OPTIONS,
-    );
-  } catch (error) {
-    throw new Error(`Failed to render ${fileName}`, { cause: error });
+  if (fileName.endsWith(".js")) {
+    return (await minifyJavaScript(data)).code;
   }
+
+  if (fileName.endsWith(".md")) {
+    let parsed;
+    try {
+      if (!matter.test(data)) {
+        throw new Error("Markdown frontmatter is required");
+      }
+      parsed = matter(data);
+    } catch (error) {
+      throw new Error("Could not render Markdown", { cause: error });
+    }
+
+    const { content, data: metadata } = parsed;
+    const markdownContent = await marked.parse(content);
+    const page = await ejs.renderFile(markdownTemplatePath, {
+      title: metadata.title,
+      description: metadata.description,
+      content: markdownContent,
+    });
+    return await minify(page, HTML_MINIFY_OPTIONS);
+  }
+  return await minify(
+    ejs.render(data, {}, { filename: fileName }),
+    HTML_MINIFY_OPTIONS,
+  );
 }
 
 /**
@@ -143,10 +160,7 @@ async function buildFile(src, dest) {
     const target = relative(dirname(resolve(dest)), resolve(src));
     await symlink(target, dest);
     return;
-  }
-
-  // Otherwise render the file and make a new file at the destination
-  else {
+  } else {
     try {
       const content = await readFile(src, "utf8");
       const renderedContent = await render(content, src);
@@ -167,19 +181,17 @@ async function buildFolder(src, dest) {
   await mkdir(dest, { recursive: true });
   const entries = await readdir(src, { withFileTypes: true });
 
-  await Promise.all(
-    entries.map(async (entry) => {
-      const srcPath = resolve(src, entry.name);
-      const destName = entry.name.endsWith(".ejs")
-        ? `${entry.name.slice(0, -4)}.html`
-        : entry.name;
-      const destPath = resolve(dest, destName);
+  for (const entry of entries) {
+    const srcPath = resolve(src, entry.name);
+    const destName = entry.isDirectory()
+      ? entry.name
+      : entry.name.replace(/\.(ejs|md)$/, ".html");
+    const destPath = resolve(dest, destName);
 
-      if (entry.isDirectory()) {
-        await buildFolder(srcPath, destPath);
-      } else {
-        await buildFile(srcPath, destPath);
-      }
-    }),
-  );
+    if (entry.isDirectory()) {
+      await buildFolder(srcPath, destPath);
+    } else {
+      await buildFile(srcPath, destPath);
+    }
+  }
 }

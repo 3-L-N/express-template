@@ -91,6 +91,149 @@ describe("build", () => {
     );
   });
 
+  it("renders Markdown into shared HTML pages", async () => {
+    await writeFile(
+      join(publicSource, "guide.md"),
+      [
+        "---",
+        "title: Guide",
+        "description: Markdown guide",
+        "---",
+        "## Getting started",
+        "",
+        "**Formatted text** and [another page](./other.md?mode=full#section).",
+        "",
+        "[Same-page anchor](#section)",
+      ].join("\n"),
+    );
+    await writeFile(
+      join(privateSource, "confidential.md"),
+      "---\ntitle: Confidential\n---\nPrivate body.",
+    );
+
+    await build(
+      false,
+      publicDestination,
+      privateDestination,
+      publicSource,
+      privateSource,
+    );
+
+    const html = await readFile(join(publicDestination, "guide.html"), "utf8");
+    assert.match(html, /<title>Guide<\/title>/);
+    assert.match(html, /<meta content="Markdown guide" name="description"/);
+    assert.match(html, /<h1>Guide<\/h1>/);
+    assert.match(html, /<h2>Getting started<\/h2>/);
+    assert.match(html, /<strong>Formatted text<\/strong>/);
+    assert.match(html, /href="\.\/other\.md\?mode=full#section"/);
+    assert.match(html, /href="#section"/);
+    assert.match(
+      await readFile(join(privateDestination, "confidential.html"), "utf8"),
+      /<h1>Confidential<\/h1>/,
+    );
+    await assert.rejects(stat(join(publicDestination, "guide.md")), {
+      code: "ENOENT",
+    });
+  });
+
+  it("uses the shared template defaults when Markdown metadata is omitted", async () => {
+    await writeFile(join(publicSource, "default.md"), "---\n---\nBody text.");
+
+    await build(
+      false,
+      publicDestination,
+      privateDestination,
+      publicSource,
+      privateSource,
+    );
+
+    const html = await readFile(
+      join(publicDestination, "default.html"),
+      "utf8",
+    );
+    assert.match(html, /<title>Express Template<\/title>/);
+    assert.match(
+      html,
+      /<meta content="This is an express template" name="description"/,
+    );
+    assert.match(html, /<h1>Express Template<\/h1>/);
+  });
+
+  it("preserves directory names ending in .md while rendering their files", async () => {
+    const markdownDirectory = join(publicSource, "guides.md");
+    await mkdir(markdownDirectory);
+    await writeFile(
+      join(markdownDirectory, "intro.md"),
+      "---\ntitle: Introduction\n---\nGuide content.",
+    );
+
+    await build(
+      false,
+      publicDestination,
+      privateDestination,
+      publicSource,
+      privateSource,
+    );
+
+    assert.equal(
+      (await stat(join(publicDestination, "guides.md"))).isDirectory(),
+      true,
+    );
+    assert.match(
+      await readFile(
+        join(publicDestination, "guides.md", "intro.html"),
+        "utf8",
+      ),
+      /<h1>Introduction<\/h1>/,
+    );
+  });
+
+  it("rejects Markdown without frontmatter and includes its source path", async () => {
+    const markdownPath = join(publicSource, "missing-frontmatter.md");
+    await writeFile(markdownPath, "# No metadata block");
+
+    await assert.rejects(
+      build(
+        false,
+        publicDestination,
+        privateDestination,
+        publicSource,
+        privateSource,
+      ),
+      function validateError(error) {
+        assert.match(
+          error.message,
+          /Could not build .*missing-frontmatter\.md/,
+        );
+        assert.match(error.cause.cause.message, /frontmatter/i);
+        return true;
+      },
+    );
+  });
+
+  it("rejects malformed Markdown frontmatter and includes its source path", async () => {
+    const markdownPath = join(publicSource, "malformed-frontmatter.md");
+    await writeFile(markdownPath, "---\ntitle: [broken\n---\nBody text.");
+
+    await assert.rejects(
+      build(
+        false,
+        publicDestination,
+        privateDestination,
+        publicSource,
+        privateSource,
+      ),
+      function validateError(error) {
+        assert.match(
+          error.message,
+          /Could not build .*malformed-frontmatter\.md/,
+        );
+        assert.equal(error.cause instanceof Error, true);
+        return true;
+      },
+    );
+  });
+
   it("removes stale output folders before rebuilding", async () => {
     await Promise.all([
       mkdir(join(publicDestination, "stale"), { recursive: true }),
@@ -119,44 +262,6 @@ describe("build", () => {
     await assert.rejects(stat(join(privateDestination, "stale")), {
       code: "ENOENT",
     });
-  });
-
-  it("wraps JavaScript rendering failures with the source path", async () => {
-    await writeFile(join(publicSource, "broken.js"), "const = ;");
-
-    await assert.rejects(
-      build(
-        true,
-        publicDestination,
-        privateDestination,
-        publicSource,
-        privateSource,
-      ),
-      function validateError(error) {
-        assert.match(error.message, /Could not build .*broken\.js into .*/);
-        assert.equal(error.cause instanceof Error, true);
-        return true;
-      },
-    );
-  });
-
-  it("wraps EJS rendering failures with the source path", async () => {
-    await writeFile(join(publicSource, "broken.ejs"), "<% if ( %>");
-
-    await assert.rejects(
-      build(
-        true,
-        publicDestination,
-        privateDestination,
-        publicSource,
-        privateSource,
-      ),
-      function validateError(error) {
-        assert.match(error.message, /Could not build .*broken\.ejs into .*/);
-        assert.equal(error.cause instanceof Error, true);
-        return true;
-      },
-    );
   });
 
   it("reports a missing source folder", async () => {

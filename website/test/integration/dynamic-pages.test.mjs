@@ -19,6 +19,7 @@ describe("dynamic pages", () => {
     const response = await request(server).get("/private-page?access=granted");
 
     assert.equal(response.status, 200);
+    assert.match(response.text, /<title>Private page<\/title>/);
     assert.match(response.text, /you can see this, congratulations/);
   });
 
