@@ -15,7 +15,7 @@ COPY package.json package-lock.json ./
 # For production use BOTH --omit=dev --ignore-scripts together, or husky
 # (uninstalled) is called stopping image from working
 RUN npm ci --omit=dev --ignore-scripts
-COPY website ./website
+COPY src ./src
 EXPOSE 8000
 CMD ["npm", "start"]
 

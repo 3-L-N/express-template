@@ -7,7 +7,7 @@
       "request": "launch",
       "runtimeExecutable": "nodemon",
       "runtimeArgs": ["--env-file=.env", "config/index.mjs"],
-      "cwd": "${workspaceFolder}/website",
+      "cwd": "${workspaceFolder}/src",
       "console": "integratedTerminal",
       "autoAttachChildProcesses": true,
       "skipFiles": ["<node_internals>/**"]
