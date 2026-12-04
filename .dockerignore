@@ -1,6 +1,1 @@
-.git
-.env
-website/.env
-node_modules
-dist
-coverage
+/home/me/Desktop/workspace/express-template/.gitignore

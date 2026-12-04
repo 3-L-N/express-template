@@ -12,9 +12,8 @@ Actively build and sharpen the project's domain model as you design. This is the
 Most repos have a single context:
 
 ```
-/
-├── GLOSSARY.md
 ├── docs/
+|   ├── GLOSSARY.md
 │   └── adr/
 │       ├── 0001-event-sourced-orders.md
 │       └── 0002-postgres-for-write-model.md

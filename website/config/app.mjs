@@ -7,7 +7,6 @@ import * as mw from "./middleware.mjs";
 import { engine } from "./build.mjs";
 import { routes } from "./../routes.mjs";
 
-import compression from "compression";
 import helmet from "helmet";
 import logger from "morgan";
 
@@ -27,7 +26,6 @@ export default function createApp() {
   // Register general middleware
   applySecurityMiddleware(app);
   app.use(logger("dev"));
-  app.use(compression()); // For high-traffic production sites, configure compression w/ reverse proxy.
 
   // Register middleware to serve content
   app.use("/", routes);

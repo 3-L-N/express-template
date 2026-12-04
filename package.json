@@ -6,16 +6,15 @@
     "node": ">=26.0.0 <27"
   },
   "scripts": {
-    "start": "cd website && node --env-file=.env config/index.mjs",
-    "build": "cd website && node config/index.mjs build",
-    "dev": "cd website && nodemon --env-file=.env config/index.mjs",
+    "start": "cd website && node --env-file-if-exists=../.env config/index.mjs",
+    "build": "cd website && node --env-file-if-exists=../.env config/index.mjs build",
+    "dev": "cd website && nodemon --env-file-if-exists=../.env config/index.mjs",
     "test": "cd website && node config/index.mjs build silent && node --test --experimental-test-coverage --test-reporter=dot --test-coverage-include-all --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=100",
     "lint": "eslint .",
     "prepare": "husky"
   },
   "type": "module",
   "dependencies": {
-    "compression": "^1.8.2",
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "gray-matter": "^4.0.3",

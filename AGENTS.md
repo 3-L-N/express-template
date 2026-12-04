@@ -1,7 +1,6 @@
 This repository is a minimal Express.js website template
 
-- [Project layout](docs/layout.md)
-- [Code Conventions](docs/javascript.md)
+- [Code Conventions](docs/CODING_STANDARDS.md)
 - [Testing](docs/testing.md)
 
 ## Agent skills
@@ -12,4 +11,4 @@ Issues and specs are tracked as local Markdown files under `.scratch/<feature-sl
 
 ### Domain docs
 
-Use the single-context layout: root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
+Use the single-context layout: `docs/GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
