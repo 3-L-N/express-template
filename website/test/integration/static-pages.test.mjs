@@ -54,6 +54,12 @@ describe("static pages", () => {
     assert.equal(response.status, 200);
   });
 
+  it("does not expose private build output through public static routes", async () => {
+    const response = await request(server).get("/example");
+
+    assert.equal(response.status, 404);
+  });
+
   it("serves the favicon", async () => {
     const response = await request(server).get("/favicon.ico");
 

@@ -57,7 +57,9 @@ async function createServer(app) {
   const server = app.listen(port, host);
 
   await once(server, "listening");
-  console.log(`Server listening at http://${host}:${server.address().port}`);
+  const publicUrl = process.env.PUBLIC_URL;
+  const listeningUrl = `http://${host}:${server.address().port}`;
+  console.log(`Server listening at ${publicUrl || listeningUrl}`);
 
   server.on("error", function handleServerError(error) {
     console.error("Unable to start server:", error);

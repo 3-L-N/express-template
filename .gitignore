@@ -3,6 +3,8 @@
 
 # Secrets
 .env
+/nginx/fullchain.pem
+/nginx/privkey.pem
 
 # Built webpages
 /dist/

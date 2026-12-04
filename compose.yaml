@@ -1,13 +1,29 @@
 services:
-  webapp:
-    build: .
-    env_file: "website/.env"
+  express:
+    build:
+      context: .
+      target: express
+    # Load the .env file in the project root, but override some values for production
+    env_file:
+      - .env
     environment:
-      HOST: "0.0.0.0"
+      NODE_ENV: production
+      PORT: 3000
+      HOST: 0.0.0.0
+
+  nginx:
+    image: nginx:stable-alpine
     ports:
       - "80:80"
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
+      - "443:443"
+    depends_on:
+      - express
+    environment:
+      DOMAIN: ${DOMAIN}
+      PORT: 3000
+
+    # Use the config and the keys stored on the host system
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx/fullchain.pem:/etc/letsencrypt/live/${DOMAIN}/fullchain.pem:ro
+      - ./nginx/privkey.pem:/etc/letsencrypt/live/${DOMAIN}/privkey.pem:ro

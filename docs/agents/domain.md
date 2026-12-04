@@ -4,7 +4,7 @@ How the engineering skills should consume this repo's domain documentation when 
 
 ## Before exploring, read these
 
-- **`GLOSSARY.md`** at the repo root, or
+- **`docs/GLOSSARY.md`** for this single-context repo, or
 - **`GLOSSARY-MAP.md`** at the repo root if it exists: it points at one `GLOSSARY.md` per context. Read each one relevant to the topic.
 - **`docs/adr/`**: read ADRs that touch the area you're about to work in.
 
@@ -16,14 +16,15 @@ This is a single-context repository:
 
 ```text
 /
-├── GLOSSARY.md
-├── docs/adr/
+├── docs/
+│   ├── GLOSSARY.md
+│   └── adr/
 └── website/
 ```
 
 ## Use the glossary's vocabulary
 
-When output names a domain concept (in an issue title, refactor proposal, hypothesis, or test name), use the term as defined in `GLOSSARY.md`. Don't drift to synonyms the glossary explicitly avoids.
+When output names a domain concept (in an issue title, refactor proposal, hypothesis, or test name), use the term as defined in `docs/GLOSSARY.md`. Don't drift to synonyms the glossary explicitly avoids.
 
 If the concept needed isn't in the glossary, consider whether the project already uses the language or whether a real terminology gap exists.
 

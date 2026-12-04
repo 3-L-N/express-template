@@ -33,14 +33,17 @@ function createFakeApp(server) {
 describe("startServer", () => {
   let originalHost;
   let originalPort;
+  let originalPublicUrl;
   let originalExitCode;
 
   beforeEach(() => {
     originalHost = process.env.HOST;
     originalPort = process.env.PORT;
+    originalPublicUrl = process.env.PUBLIC_URL;
     originalExitCode = process.exitCode;
     delete process.env.HOST;
     delete process.env.PORT;
+    delete process.env.PUBLIC_URL;
     process.exitCode = undefined;
   });
 
@@ -55,6 +58,12 @@ describe("startServer", () => {
       delete process.env.PORT;
     } else {
       process.env.PORT = originalPort;
+    }
+
+    if (originalPublicUrl === undefined) {
+      delete process.env.PUBLIC_URL;
+    } else {
+      process.env.PUBLIC_URL = originalPublicUrl;
     }
 
     process.exitCode = originalExitCode;
@@ -77,6 +86,10 @@ describe("startServer", () => {
     assert.equal(result, server);
     assert.equal(app.listen.mock.calls.length, 1);
     assert.equal(log.mock.calls.length, 1);
+    assert.equal(
+      log.mock.calls[0].arguments[0],
+      "Server listening at http://127.0.0.1:4321",
+    );
     assert.equal(handlers.size, 2);
     assert.equal(handlers.has("SIGINT"), true);
     assert.equal(handlers.has("SIGTERM"), true);
@@ -85,6 +98,7 @@ describe("startServer", () => {
   it("uses HOST and PORT environment variables", async () => {
     process.env.HOST = "0.0.0.0";
     process.env.PORT = "8080";
+    process.env.PUBLIC_URL = "https://localhost:443";
 
     const server = createFakeServer();
     const app = {
@@ -101,11 +115,15 @@ describe("startServer", () => {
     mock.method(process, "once", function registerHandler() {
       return process;
     });
-    mock.method(console, "log", function logMessage() {});
+    const log = mock.method(console, "log", function logMessage() {});
 
     const result = await startServer(app);
 
     assert.equal(result, server);
+    assert.equal(
+      log.mock.calls[0].arguments[0],
+      "Server listening at https://localhost:443",
+    );
   });
 
   it("closes a listening server during termination", async () => {
