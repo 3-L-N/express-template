@@ -5,6 +5,11 @@
   "dockerComposeFile": "docker-compose.yml",
   "service": "app",
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+
+  // Allow read and write access to AI tools from the host
+  "mounts": [
+    "source=${localEnv:HOME}/.agents/skills,target=/home/node/.agents/skills,type=bind"
+  ],
   "features": {
     "ghcr.io/devcontainers/features/git:1": {},
     "ghcr.io/devcontainers/features/github-cli:1": {}
