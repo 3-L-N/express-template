@@ -1,3 +1,7 @@
+/**
+ * @file Middleware is defined in this file
+ */
+
 import express from "express";
 import path from "node:path";
 

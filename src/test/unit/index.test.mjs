@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { run } from "../../config/index.mjs";
 
-describe("src entry point", () => {
+describe("website entry point", () => {
   it("builds and starts the server when invoked normally", async () => {
     const calls = [];
     const app = {};

@@ -1,5 +1,5 @@
 /**
- * @file Prepare files before they are served
+ * @file Prepare static files before they are served
  */
 
 import ejs from "ejs";
