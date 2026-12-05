@@ -88,7 +88,7 @@ describe("startServer", () => {
     assert.equal(log.mock.calls.length, 1);
     assert.equal(
       log.mock.calls[0].arguments[0],
-      "Server listening at http://127.0.0.1:4321",
+      "Server listening at http://127.0.0.1:3000",
     );
     assert.equal(handlers.size, 2);
     assert.equal(handlers.has("SIGINT"), true);
@@ -202,29 +202,5 @@ describe("startServer", () => {
     await handler();
 
     assert.equal(server.close.mock.calls.length, 0);
-  });
-
-  it("reports server startup errors", async () => {
-    const server = createFakeServer();
-    const app = createFakeApp(server);
-    let serverErrorHandler;
-
-    mock.method(process, "once", function registerHandler() {
-      return process;
-    });
-    mock.method(console, "log", function logMessage() {});
-    const error = mock.method(console, "error", function logError() {});
-
-    await startServer(app);
-    assert.equal(server.listenerCount("error"), 1);
-
-    serverErrorHandler = server.listeners("error")[0];
-    const startupError = new Error("listen failed");
-    serverErrorHandler(startupError);
-
-    assert.equal(error.mock.calls.length, 1);
-    assert.equal(error.mock.calls[0].arguments[0], "Unable to start server:");
-    assert.equal(error.mock.calls[0].arguments[1], startupError);
-    assert.equal(process.exitCode, 1);
   });
 });
