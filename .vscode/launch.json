@@ -6,7 +6,26 @@
       "type": "node",
       "request": "launch",
       "runtimeExecutable": "nodemon",
-      "runtimeArgs": ["--env-file=.env", "config/index.mjs"],
+      "runtimeArgs": [
+        "--ext",
+        "*",
+        "--ignore",
+        "dist/",
+        "--env-file-if-exists=../.env",
+        "config/index.mjs"
+      ],
+      "cwd": "${workspaceFolder}/src",
+      "console": "integratedTerminal",
+      "autoAttachChildProcesses": true,
+      "skipFiles": ["<node_internals>/**"]
+    },
+
+    {
+      "name": "Build",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--env-file=.env", "config/index.mjs", "build"],
       "cwd": "${workspaceFolder}/src",
       "console": "integratedTerminal",
       "autoAttachChildProcesses": true,

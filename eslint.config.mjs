@@ -7,7 +7,6 @@ import prettierRecommended from "eslint-plugin-prettier/recommended";
 import { defineConfig } from "eslint/config";
 
 export default defineConfig([
-  { ignores: [".agents/skills/**", ".scratch/**"] },
   {
     files: ["**/*.{js,mjs,cjs}"],
     plugins: { js },

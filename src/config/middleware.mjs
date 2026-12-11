@@ -3,13 +3,8 @@
  */
 
 import express from "express";
-import path from "node:path";
 
-import {
-  dynamicViewsPath,
-  privateViewsPath,
-  publicViewsPath,
-} from "../constants.mjs";
+import { publicViewsPath } from "./build.mjs";
 
 const baseUrl = new URL("http://" + (process.env.DOMAIN ?? "localhost"));
 
@@ -81,27 +76,4 @@ export function errorHandler(error, req, res, next) {
     { error: theError },
     theError?.status ?? 500,
   );
-}
-
-/**
- * Send a file from the private views directory.
- * @this {import("express").Response}
- * @param {string} fileName - The name of the file to send.
- * @returns {import("express").Response} The Express response.
- */
-export function sendPrivateFile(fileName) {
-  return this.sendFile(fileName, { root: privateViewsPath });
-}
-
-/**
- * Render a dynamic view with local template variables.
- * @this {import("express").Response}
- * @param {string} fileName - The name of the dynamic view.
- * @param {object} locals - Variables passed to the view engine.
- * @param {number} [status=200] - The HTTP response status.
- * @returns {import("express").Response} The Express response.
- */
-export function sendDynamicFile(fileName, locals, status = 200) {
-  this.status(status);
-  return this.render(path.join(dynamicViewsPath, fileName), locals);
 }

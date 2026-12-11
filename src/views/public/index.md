@@ -1,7 +1,10 @@
 ---
-title: List of elements
-description: Markdown
+title: Home
+description: This page has stuff on it
 ---
+
+- [Open private page (granted)](/private-page?access=granted)
+- [Open private page (denied)](/private-page?access=denied)
 
 Thanks for visiting [The Markdown Guide](https://www.markdownguide.org)!
 
@@ -29,7 +32,9 @@ _italicized text_
 
 ### Blockquote
 
-> blockquote
+> A short paragraph with a quote
+>
+> lol
 
 ### Ordered List
 
@@ -54,10 +59,21 @@ _italicized text_
 ### Link
 
 [Markdown Guide](https://www.markdownguide.org)
-
+<!--
 ### Image
 
-![alt text](image/cat.jpg)
+![alt text](/image/cat.jpg)
+-->
+
+### HTML Figure
+
+This is done by including HTML tags in the markdown
+
+<figure>
+    <img src="/image/cat.jpg"
+         alt="grey cat with green eyes is looking at you">
+    <figcaption>The cat knows what you did.</figcaption>
+</figure>
 
 ## Extended Syntax
 
@@ -78,9 +94,9 @@ These elements extend the basic syntax by adding additional features. Not all Ma
   "lastName": "Smith",
   "age": 25
 }
-```
 
-### Heading ID
+// This is a super duper very long line which will cause this box to be scrollable
+```
 
 ### Strikethrough
 

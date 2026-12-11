@@ -1,0 +1,237 @@
+/* Styles used throughout the page */
+:root {
+  --font: Arial, Helvetica, sans-serif;
+  --size: 18px;
+  --line-size: 1px;
+  --line-height: 1.5;
+  --paragraph-spacing: 1.3em;
+  --padding: 0.5em;
+
+  --fg: #222222;
+  --bg: #ffffff;
+  --surface: #dddddd;
+  --accent: #5555cc;
+
+  /*
+  --fg: #222222;
+  --bg: #ffffff;
+  --surface: #dddddd;
+  --accent: #5555cc;
+  */
+  @media (prefers-color-scheme: dark) {
+    --fg: #dddddd;
+    --bg: #000000;
+    --accent: #aaaaff;
+  }
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: var(--size);
+  line-height: var(--line-height);
+  /* eslint-disable-next-line css/use-baseline */
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+}
+
+nav,
+main,
+footer {
+  max-width: 30em;
+  width: calc(100% - var(--padding) * 2);
+  margin: auto;
+}
+
+/* Hyphenate and split words so the page works on tiny screens */
+@media (max-width: 12em) {
+  html {
+    overflow-x: hidden;
+    hyphens: auto;
+  }
+
+  ul .right {
+    margin-left: 0;
+  }
+}
+
+/* Common elements */
+h1 {
+  text-align: center;
+  font-size: 2em;
+}
+
+h2 {
+  font-size: 1.5em;
+}
+
+h3 {
+  font-size: 1.2em;
+}
+
+p {
+  margin-bottom: var(--paragraph-spacing);
+}
+
+blockquote {
+  margin: 0;
+  border-left: var(--line-size) solid var(--fg);
+  padding-left: var(--padding);
+}
+
+a {
+  color: var(--accent);
+  text-decoration-thickness: var(--line-size);
+}
+
+a[href^="http"]:after {
+  content: "\2197";
+}
+
+hr {
+  background-color: var(--fg);
+  height: var(--line-size);
+  border: none;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+img.pixelated {
+  image-rendering: pixelated;
+}
+img:not(.transparent) {
+  background-color: var(--fg);
+}
+
+figure {
+  margin: 0;
+}
+figcaption {
+  font-style: italic;
+  text-align: center;
+  margin-top: 0;
+}
+
+table {
+  margin: auto;
+  border-collapse: collapse;
+}
+table,
+pre {
+  overflow-x: auto;
+  max-width: 100%;
+  display: block;
+}
+
+/* TODO: add line numbers */
+
+code {
+  padding: 0.25em;
+  outline: var(--line-size) solid;
+  font-family: monospace;
+  margin: 0;
+}
+
+pre code {
+  padding: 0;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+pre {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: var(--padding);
+  outline: var(--line-size) solid;
+  margin: 0;
+}
+
+th,
+td {
+  border: var(--line-size) solid var(--fg);
+  padding-inline: var(--padding);
+}
+
+/* Navigation bar and footer */
+nav ul,
+footer ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  gap: 0 1em;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+nav a,
+footer > ul > li,
+.hidden:focus {
+  height: 3em;
+  display: inline-flex;
+  align-items: center;
+}
+
+.right {
+  margin-left: auto;
+}
+
+.active a {
+  color: var(--fg);
+  text-decoration-style: double;
+}
+
+nav .home a {
+  font-weight: bold;
+}
+
+nav img {
+  height: 50%;
+  width: auto;
+  margin-right: 1em;
+}
+
+/* Footer */
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 1em;
+  background-color: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--accent);
+}
+
+/* Tab order accesability */
+.hidden {
+  left: -99em;
+  position: absolute;
+}
+
+.hidden:focus {
+  left: 0em;
+  background-color: var(--bg);
+}
+
+:focus,
+a:hover {
+  outline: 4px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* eslint-disable-next-line css/use-baseline */
+::selection {
+  background-color: var(--accent);
+  color: var(--bg);
+  -webkit-text-stroke-width: 2em;
+  text-decoration: inherit;
+  text-decoration-color: inherit;
+}

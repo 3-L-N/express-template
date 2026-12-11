@@ -91,6 +91,51 @@ describe("build", () => {
     );
   });
 
+  it("renders normalized URL locals into public and private EJS pages", async () => {
+    const originalDomain = process.env.DOMAIN;
+    process.env.DOMAIN = "example.test";
+
+    try {
+      await mkdir(join(publicSource, "Guides"), { recursive: true });
+      await Promise.all([
+        writeFile(
+          join(publicSource, "Guides", "Welcome.ejs"),
+          "<footer><%= urlOrigin %><%= urlPath %></footer>",
+        ),
+        writeFile(
+          join(privateSource, "example.ejs"),
+          "<footer><%= urlOrigin %><%= urlPath %></footer>",
+        ),
+      ]);
+
+      await build(
+        false,
+        publicDestination,
+        privateDestination,
+        publicSource,
+        privateSource,
+      );
+
+      assert.equal(
+        await readFile(
+          join(publicDestination, "guides", "welcome.html"),
+          "utf8",
+        ),
+        "<footer>https://example.test/guides/welcome</footer>",
+      );
+      assert.equal(
+        await readFile(join(privateDestination, "example.html"), "utf8"),
+        "<footer>https://example.test/private-page</footer>",
+      );
+    } finally {
+      if (originalDomain === undefined) {
+        delete process.env.DOMAIN;
+      } else {
+        process.env.DOMAIN = originalDomain;
+      }
+    }
+  });
+
   it("renders Markdown into shared HTML pages", async () => {
     await writeFile(
       join(publicSource, "guide.md"),

@@ -4,8 +4,8 @@ import { afterEach, before, beforeEach, describe, it } from "node:test";
 import request from "supertest";
 
 import createApp from "../../config/app.mjs";
-import { engine } from "../../config/build.mjs";
-import { errorHandler, sendDynamicFile } from "../../config/middleware.mjs";
+import { engine, sendDynamicFile } from "../../config/build.mjs";
+import { errorHandler } from "../../config/middleware.mjs";
 
 const server = createApp();
 

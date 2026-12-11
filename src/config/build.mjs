@@ -13,16 +13,11 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { minify as minifyJavaScript } from "terser";
 import { marked } from "marked";
 import { fileURLToPath } from "node:url";
-import { privateViewsPath, publicViewsPath } from "../constants.mjs";
-
-const viewsPath = fileURLToPath(new URL("../views/", import.meta.url));
-const publicViewsSourcePath = join(viewsPath, "public");
-const privateViewsSourcePath = join(viewsPath, "private");
-const markdownTemplatePath = join(viewsPath, "template/markdown.ejs");
+import { FRONTEND_CONSTANTS as constants } from "../constants.mjs";
 
 const HTML_MINIFY_OPTIONS = {
   collapseWhitespace: true,
@@ -32,19 +27,71 @@ const HTML_MINIFY_OPTIONS = {
   // Sort elements so they can be compressed better
   sortAttributes: true,
   sortClassName: true,
-  /* These may be changed later
-  collapseBooleanAttributes: true,
-  removeRedundantAttributes: true,
-  removeOptionalTags: true,
-  quoteCharacter: ",",
-  minifyURLs: www.website.com //TODO: get the correct option from the env file
-  decodeEntities: true,
-  removeComments: true,
-  */
 };
 
+const viewsPath = fileURLToPath(new URL("../views/", import.meta.url));
+const publicViewsSourcePath = join(viewsPath, "public");
+const privateViewsSourcePath = join(viewsPath, "private");
+const markdownTemplatePath = join(viewsPath, "template/markdown.ejs");
+const buildOutputPath = fileURLToPath(new URL("../dist/", import.meta.url));
+
+export const publicViewsPath = join(buildOutputPath, "public");
+export const privateViewsPath = join(buildOutputPath, "private");
+
+export const dynamicViewsPath = fileURLToPath(
+  new URL("../views/dynamic", import.meta.url),
+);
+
 /**
- * Render an EJS template and minify the resulting HTML.
+ * Get the HTTPS origin configured by DOMAIN.
+ * @returns {string} The URL origin.
+ */
+function getUrlOrigin() {
+  return `https://${process.env.DOMAIN ?? "localhost"}`;
+}
+
+/**
+ * Create the URL locals shared by page templates.
+ * @param {string} urlPath - The normalized page path.
+ * @param {string} [urlOrigin=getUrlOrigin()] - The public URL origin.
+ * @returns {{urlOrigin: string, urlPath: string}} The page URL locals.
+ */
+function createPageUrlLocals(urlPath, urlOrigin = getUrlOrigin()) {
+  return {
+    urlOrigin,
+    urlPath,
+    constants,
+  };
+}
+
+/**
+ * Middleware - Send a file from the private views directory.
+ * @this {import("express").Response}
+ * @param {string} fileName - The name of the file to send.
+ * @returns {import("express").Response} The Express response.
+ */
+export function sendPrivateFile(fileName) {
+  return this.sendFile(fileName, { root: privateViewsPath });
+}
+
+/**
+ * Middleware - Render a dynamic view with local template variables.
+ * @this {import("express").Response}
+ * @param {string} fileName - The name of the dynamic view.
+ * @param {object} locals - Variables passed to the view engine.
+ * @param {number} [status=200] - The HTTP response status.
+ * @returns {import("express").Response} The Express response.
+ */
+export function sendDynamicFile(fileName, locals, status = 200) {
+  this.status(status);
+  return this.render(join(dynamicViewsPath, fileName), {
+    ...locals,
+    ...createPageUrlLocals(this.req.path.toLowerCase()),
+  });
+}
+
+/**
+ * Engine - Render an EJS template and minify the resulting HTML.
  * @param {string} filePath - Path to the template file.
  * @param {object} options - Template rendering options.
  * @param {Function} callback - Express rendering callback.
@@ -84,14 +131,16 @@ export async function build(
   await rm(publicViewPath, { force: true, recursive: true });
   await rm(privateViewPath, { force: true, recursive: true });
 
-  await buildFolder(publicBuildPath, publicViewPath);
-  await buildFolder(privateBuildPath, privateViewPath);
+  const urlOrigin = getUrlOrigin();
+  await buildFolder(publicBuildPath, publicViewPath, "", urlOrigin, false);
+  await buildFolder(privateBuildPath, privateViewPath, "", urlOrigin, true);
 
   if (logBuildTime) {
-    const elapsedMilliseconds = Math.round(
-      Number(process.hrtime.bigint() - startTime) / 1e6,
+    console.log(
+      `Static files built in ${Math.round(
+        Number(process.hrtime.bigint() - startTime) / 1e6,
+      )}ms`,
     );
-    console.log(`Static files built in ${elapsedMilliseconds}ms`);
   }
 }
 
@@ -114,9 +163,10 @@ function canRender(file) {
  * Renders data based on the file extension
  * @param {string} data - File contents to process.
  * @param {string} fileName - Name of the file being processed.
+ * @param {{urlOrigin: string, urlPath: string}} templateLocals - URL values for the page.
  * @returns {Promise<string>} The rendered and/or minified contents.
  */
-async function render(data, fileName) {
+async function render(data, fileName, templateLocals) {
   if (fileName.endsWith(".js")) {
     return (await minifyJavaScript(data)).code;
   }
@@ -135,6 +185,7 @@ async function render(data, fileName) {
     const { content, data: metadata } = parsed;
     const markdownContent = await marked.parse(content);
     const page = await ejs.renderFile(markdownTemplatePath, {
+      ...templateLocals,
       title: metadata.title,
       description: metadata.description,
       content: markdownContent,
@@ -142,7 +193,7 @@ async function render(data, fileName) {
     return await minify(page, HTML_MINIFY_OPTIONS);
   }
   return await minify(
-    ejs.render(data, {}, { filename: fileName }),
+    ejs.render(data, templateLocals, { filename: fileName }),
     HTML_MINIFY_OPTIONS,
   );
 }
@@ -151,9 +202,10 @@ async function render(data, fileName) {
  * Copies a file to its destination, rendering supported file types and linking otherwise
  * @param {string} src - Source file
  * @param {string} dest - Destination file
+ * @param {{urlOrigin: string, urlPath: string}} templateLocals - URL values for the page.
  * @returns {Promise<void>} Resolves when the file is written or linked.
  */
-async function buildFile(src, dest) {
+async function buildFile(src, dest, templateLocals) {
   // If a file doesn't need to be rendered,
   // make a link to it instead of copying the file (less expensive)
   if (!canRender(src)) {
@@ -163,7 +215,7 @@ async function buildFile(src, dest) {
   } else {
     try {
       const content = await readFile(src, "utf8");
-      const renderedContent = await render(content, src);
+      const renderedContent = await render(content, src, templateLocals);
       await writeFile(dest, renderedContent);
     } catch (error) {
       throw new Error(`Could not build ${src} into ${dest}`, { cause: error });
@@ -175,23 +227,53 @@ async function buildFile(src, dest) {
  * Builds every file in a folder and recurses through subfolders.
  * @param {string} src - Source folder.
  * @param {string} dest - Destination folder.
+ * @param {string} relativeUrlPath - URL path relative to the output root.
+ * @param {string} urlOrigin - Public URL origin.
+ * @param {boolean} isPrivate - Whether the page uses the private route.
  * @returns {Promise<void>} Resolves when the folder is built.
  */
-async function buildFolder(src, dest) {
+async function buildFolder(src, dest, relativeUrlPath, urlOrigin, isPrivate) {
   await mkdir(dest, { recursive: true });
   const entries = await readdir(src, { withFileTypes: true });
 
   for (const entry of entries) {
     const srcPath = resolve(src, entry.name);
-    const destName = entry.isDirectory()
-      ? entry.name
-      : entry.name.replace(/\.(ejs|md)$/, ".html");
+    let destName;
+    if (entry.isDirectory()) {
+      destName = entry.name.toLowerCase();
+    } else {
+      destName = entry.name.replace(/\.(ejs|md)$/, ".html").toLowerCase();
+    }
     const destPath = resolve(dest, destName);
+    const entryUrlPath = [relativeUrlPath, destName].filter(Boolean).join("/");
 
     if (entry.isDirectory()) {
-      await buildFolder(srcPath, destPath);
+      await buildFolder(srcPath, destPath, entryUrlPath, urlOrigin, isPrivate);
     } else {
-      await buildFile(srcPath, destPath);
+      const urlPath = isPrivate
+        ? "/private-page"
+        : normalizeUrlPath(entryUrlPath);
+      await buildFile(
+        srcPath,
+        destPath,
+        createPageUrlLocals(urlPath, urlOrigin),
+      );
     }
   }
+}
+
+/**
+ * Convert a generated public file path into its normalized request path.
+ * @param {string} filePath - Path relative to the public output folder.
+ * @returns {string} The lowercase request path without an HTML suffix.
+ */
+function normalizeUrlPath(filePath) {
+  let urlPath = `/${filePath.split(sep).join("/").toLowerCase()}`;
+  if (urlPath.endsWith("/index.html")) {
+    return urlPath.slice(0, -"index.html".length);
+  }
+  if (urlPath.endsWith(".html")) {
+    urlPath = urlPath.slice(0, -".html".length);
+  }
+  return urlPath;
 }

@@ -1,11 +1,10 @@
+<% const headTitle = locals.title ? `${locals.title} - ${constants.name}` : constants.name %>
 <head>
-  <meta charset="utf-8" />
+  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title><%= title %></title>
-  <meta
-    name="description"
-    content="<%= locals.description || 'This is an express template' %>"
-  />
+  <link href="<%= urlOrigin + urlPath %>" rel="canonical" />
+  <title><%= headTitle %></title>
+  <meta name="description" content="<%= locals.description %>" />
   <link rel="icon" href="favicon.ico" />
   <link rel="stylesheet" href="/index.css" />
   <%- locals.extraHeadTags || "" %>

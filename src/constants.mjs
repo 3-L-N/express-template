@@ -2,14 +2,11 @@
  * @file Has values used at least twice throughout different backend modules and/or the frontend
  * These should not be environment specific values, those go in .env
  */
+export const FRONTEND_CONSTANTS = {
+  // The name of the website, shown in the window title after the page name
+  // or when the page has no name
+  name: "Express Template",
 
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-export const dynamicViewsPath = fileURLToPath(
-  new URL("./views/dynamic", import.meta.url),
-);
-
-const buildOutputPath = fileURLToPath(new URL("../dist/", import.meta.url));
-export const publicViewsPath = path.join(buildOutputPath, "public");
-export const privateViewsPath = path.join(buildOutputPath, "private");
+  // The default description to use in a webpage if one has not been given
+  description: "(no description provided)",
+};

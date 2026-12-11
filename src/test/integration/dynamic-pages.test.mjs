@@ -7,12 +7,18 @@ import createApp from "../../config/app.mjs";
 const server = createApp();
 
 describe("dynamic pages", () => {
-  it("renders the current-time page", async () => {
-    const response = await request(server).get("/time");
+  it("shows the normalized request path in the footer without query strings", async () => {
+    const response = await request(server).get("/time?probe=hidden");
 
     assert.equal(response.status, 200);
     assert.match(response.text, /Current Time/);
     assert.match(response.text, /The current server time is:/);
+    assert.ok(
+      response.text.includes(
+        `https://${process.env.DOMAIN ?? "localhost"}/time`,
+      ),
+    );
+    assert.doesNotMatch(response.text, /probe=hidden/);
   });
 
   it("serves the private page when access is granted", async () => {
