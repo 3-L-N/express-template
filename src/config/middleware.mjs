@@ -32,6 +32,7 @@ const servePublicFiles = express.static(publicViewsPath, {
   index: "index.html",
   extensions: ["html"],
   dotfiles: "ignore",
+  // maxAge: 7 * 24 * 60 * 60 * 1000, // milliseconds
 });
 
 /**

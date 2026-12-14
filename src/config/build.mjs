@@ -33,7 +33,7 @@ const viewsPath = fileURLToPath(new URL("../views/", import.meta.url));
 const publicViewsSourcePath = join(viewsPath, "public");
 const privateViewsSourcePath = join(viewsPath, "private");
 const markdownTemplatePath = join(viewsPath, "template/markdown.ejs");
-const buildOutputPath = fileURLToPath(new URL("../dist/", import.meta.url));
+const buildOutputPath = fileURLToPath(new URL("../../dist/", import.meta.url));
 
 export const publicViewsPath = join(buildOutputPath, "public");
 export const privateViewsPath = join(buildOutputPath, "private");
@@ -151,6 +151,7 @@ export async function build(
 function canRender(file) {
   switch (file.slice(file.lastIndexOf("."))) {
     case ".js":
+    case ".css":
     case ".ejs":
     case ".md":
       return true;
@@ -167,6 +168,11 @@ function canRender(file) {
  * @returns {Promise<string>} The rendered and/or minified contents.
  */
 async function render(data, fileName, templateLocals) {
+  if (fileName.endsWith(".css")) {
+    const style = await minify(`<style>${data}</style>`, HTML_MINIFY_OPTIONS);
+    return style.slice("<style>".length, -"</style>".length);
+  }
+
   if (fileName.endsWith(".js")) {
     return (await minifyJavaScript(data)).code;
   }

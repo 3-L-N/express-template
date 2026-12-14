@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import request from "supertest";
 
 import createApp from "../../config/app.mjs";
+import { FRONTEND_CONSTANTS } from "../../constants.mjs";
 
 const server = createApp();
 
@@ -25,7 +26,11 @@ describe("dynamic pages", () => {
     const response = await request(server).get("/private-page?access=granted");
 
     assert.equal(response.status, 200);
-    assert.match(response.text, /<title>Private page<\/title>/);
+    assert.ok(
+      response.text.includes(
+        `<title>Private page - ${FRONTEND_CONSTANTS.name}</title>`,
+      ),
+    );
     assert.match(response.text, /you can see this, congratulations/);
   });
 
@@ -33,5 +38,11 @@ describe("dynamic pages", () => {
     const response = await request(server).get("/private-page");
 
     assert.equal(response.status, 404);
+  });
+
+  it("shows the error page when private-page access raises an error", async () => {
+    const response = await request(server).get("/private-page?access=error");
+
+    assert.equal(response.status, 500);
   });
 });

@@ -1,92 +1,83 @@
 ---
-title: Home
+title: Express.js Website Template
 description: This page has stuff on it
 ---
 
-- [Open private page (granted)](/private-page?access=granted)
-- [Open private page (denied)](/private-page?access=denied)
+A Minimal Express website that is easy to add to, especialy when making a new project.
 
-Thanks for visiting [The Markdown Guide](https://www.markdownguide.org)!
+## Features
 
-This Markdown cheat sheet provides a quick overview of all the Markdown syntax elements. It can’t cover every edge case, so if you need more information about any of these elements, refer to the reference guides for [basic syntax](https://www.markdownguide.org/basic-syntax/) and [extended syntax](https://www.markdownguide.org/extended-syntax/).
+- Automaticlly build static and dynamic pages with reusable parts (EJS) and minify them
+- Pages load very quickly with minimal Javascript and work (nearly) everywhere
+- nginx allows for HTTPS with custom domains, redirects from HTTP and compressing traffic
+- TODO: Save data in PostgreSQL
 
-## Basic Syntax
+## Development featuers
 
-These are the elements outlined in John Gruber’s original design document. All Markdown applications support these elements.
+- Automaticly reload when you make changes (nodemon)
+- Enforced code style and linting with ESLint, Prettier and Husky
+- Short [AGENTS.md file](AGENTS.md) linking to coding standards and project language to reduce context window use
+- VSCode; install recommended extensions, including `Dev Containers` and reopen this folder in its dev container.
 
-### Heading
+```sh
+# Run webssite in development mode
+npm run dev
+```
 
-# H1
+## Set up deployment
 
-## H2
+Deploying requires Docker to be installed
 
-### H3
+1. Foward the ports 80 and 443 on your router
+2. Set up enviroment variables and secrets:
+   - in `.env`, change 'DOMAIN` to your website name if you have one
+   - Put your private key in `nginx/privkey.pem` and your public key in `nginx/fullchain.pem`. These are used for TLS (HTTPS)
+3. Run the server
+   ```sh
+   docker compose up -d --build
+   ```
 
-### Bold
+## Markdown element showcase
 
 **bold text**
 
-### Italic
-
 _italicized text_
 
-### Blockquote
-
-> A short paragraph with a quote
->
-> lol
-
-### Ordered List
+> quote text.
 
 1. First item
 2. Second item
-3. Third item
-
-### Unordered List
+   1. subtask
+   2. subtask
+      1. sub-subtask
+   3. subtask
 
 - First item
 - Second item
 - Third item
 
-### Code
-
-`code`
-
-### Horizontal Rule
-
 ---
 
-### Link
+[External link](https://ooo.eeeee.ooo)
 
-[Markdown Guide](https://www.markdownguide.org)
-<!--
-### Image
+HTML can be included directly in the markdown:
 
-![alt text](/image/cat.jpg)
--->
-
-### HTML Figure
-
-This is done by including HTML tags in the markdown
+<form action="/private-page" method="get">
+  <fieldset>
+    <legend>Test this with "granted", "error", and other values</legend>
+    <div><label for="1">Test value</label><input id="1" type="text" name="access"><input type="submit" value="Go"></div>
+  </fieldset>
+</form>
 
 <figure>
-    <img src="/image/cat.jpg"
-         alt="grey cat with green eyes is looking at you">
-    <figcaption>The cat knows what you did.</figcaption>
+    <a target="_blank" href="image/stonks.avif"><img src="image/stonks.avif" width="150" height="150" alt="Grey face man in a suit"></a>
+    <figcaption>me when the stonks</figcaption>
 </figure>
-
-## Extended Syntax
-
-These elements extend the basic syntax by adding additional features. Not all Markdown applications support these elements.
-
-### Table
 
 | Syntax    | Description |
 | --------- | ----------- |
 | Header    | Title       |
 | Paragraph | Text        |
-
-### Fenced Code Block
 
 ```js
 {
@@ -98,6 +89,4 @@ These elements extend the basic syntax by adding additional features. Not all Ma
 // This is a super duper very long line which will cause this box to be scrollable
 ```
 
-### Strikethrough
-
-~~The world is flat.~~
+~~They are watching you~~

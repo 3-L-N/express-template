@@ -1,5 +1,3 @@
-# Express.js Website Template
-
 A Minimal Express website that is easy to add to, especialy when making a new project.
 
 ## Features

@@ -13,6 +13,8 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 
+import { FRONTEND_CONSTANTS } from "../../constants.mjs";
+
 import { build, engine } from "../../config/build.mjs";
 
 describe("build", () => {
@@ -91,6 +93,27 @@ describe("build", () => {
     );
   });
 
+  it("minifies CSSs", async () => {
+    await writeFile(
+      join(publicSource, "index.css"),
+      ":root { --fg: #222; }\n@media (prefers-color-scheme: dark) {\n  :root { --fg: #ddd; }\n}",
+    );
+
+    await build(
+      false,
+      publicDestination,
+      privateDestination,
+      publicSource,
+      privateSource,
+    );
+
+    const css = await readFile(join(publicDestination, "index.css"), "utf8");
+    assert.equal(
+      css,
+      ":root{--fg:#222}@media (prefers-color-scheme:dark){:root{--fg:#ddd}}",
+    );
+  });
+
   it("renders normalized URL locals into public and private EJS pages", async () => {
     const originalDomain = process.env.DOMAIN;
     process.env.DOMAIN = "example.test";
@@ -165,7 +188,9 @@ describe("build", () => {
     );
 
     const html = await readFile(join(publicDestination, "guide.html"), "utf8");
-    assert.match(html, /<title>Guide<\/title>/);
+    assert.ok(
+      html.includes(`<title>Guide - ${FRONTEND_CONSTANTS.name}</title>`),
+    );
     assert.match(html, /<meta content="Markdown guide" name="description"/);
     assert.match(html, /<h1>Guide<\/h1>/);
     assert.match(html, /<h2>Getting started<\/h2>/);
@@ -196,12 +221,13 @@ describe("build", () => {
       join(publicDestination, "default.html"),
       "utf8",
     );
-    assert.match(html, /<title>Express Template<\/title>/);
-    assert.match(
-      html,
-      /<meta content="This is an express template" name="description"/,
+    assert.ok(html.includes(`<title>${FRONTEND_CONSTANTS.name}</title>`));
+    assert.ok(
+      html.includes(
+        `<meta content="${FRONTEND_CONSTANTS.description}" name="description"`,
+      ),
     );
-    assert.match(html, /<h1>Express Template<\/h1>/);
+    assert.ok(html.includes(`<h1>${FRONTEND_CONSTANTS.name}</h1>`));
   });
 
   it("preserves directory names ending in .md while rendering their files", async () => {
