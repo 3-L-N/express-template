@@ -279,8 +279,6 @@ label:has(+ input[type="text"]:is(:hover, :focus)) {
   border-color: var(--fg);
 }
 
-/*input:is(:focus, :hover) {*/
-
 input:hover {
   border-color: var(--accent);
 }
