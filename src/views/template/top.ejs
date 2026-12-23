@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+  <%- include('../component/head', { title: locals.title, description: locals.description || constants.description}) %>
+  <body id="top">
+
+    <header>
+      <a class="hidden" href="#main">Skip to content</a>
+      <%- include('../component/nav') %>
+    </header>
+
+    <main id="main">
+      <h1><%= locals.title || constants.name %></h1>

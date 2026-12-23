@@ -1,0 +1,350 @@
+/* Styles used throughout the page */
+:root {
+  --padding: 0.5em;
+  --border-width: 1px;
+  --border: var(--border-width) solid var(--fg);
+
+  --fg: #222;
+  --bg: #fff;
+  --accent: #00e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #dddddd;
+    --bg: #000000;
+    --accent: #aaaaff;
+  }
+}
+
+html {
+  background-color: var(--bg);
+  /* eslint-disable-next-line css/use-baseline */
+  scrollbar-gutter: stable;
+}
+html,
+input,
+textarea {
+  color: var(--fg);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+p {
+  margin-bottom: 1.5em; /* should be same as line-height */
+}
+pre {
+  margin-top: 1.5em;
+}
+
+body {
+  margin: 0;
+}
+
+nav,
+main,
+footer {
+  max-width: 30em;
+  width: calc(100% - var(--padding) * 2);
+  margin: auto;
+}
+
+::-webkit-scrollbar {
+  width: 1em;
+  background-color: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--accent);
+}
+
+/* Hyphenate and split words so the page works on tiny screens */
+@media (max-width: 15em) {
+  html {
+    overflow-x: hidden;
+    hyphens: auto;
+  }
+
+  fieldset {
+    border: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  ul .right {
+    margin-left: 0;
+  }
+}
+
+/* Non interactive elements */
+h1 {
+  text-align: center;
+  font-size: 2em;
+}
+
+h2 {
+  font-size: 1.5em;
+}
+
+h3 {
+  font-size: 1.2em;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+main ul,
+main ol {
+  margin-left: var(--padding);
+}
+
+main ul li:before {
+  content: "• ";
+}
+ol {
+  counter-reset: nested;
+}
+ol li {
+  counter-increment: nested;
+}
+ol li:before {
+  content: counters(nested, ".") ") ";
+}
+
+blockquote {
+  margin: 0;
+  border-left: var(--border);
+  padding-left: var(--padding);
+}
+
+a {
+  color: var(--accent);
+  text-decoration-thickness: var(--border-width);
+  outline-offset: 2px;
+}
+
+a[href^="http"]:after {
+  content: "\2197";
+}
+
+hr {
+  background-color: var(--fg);
+  height: var(--border-width);
+  border: none;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin-inline: auto;
+}
+
+figure {
+  margin-inline: 0;
+  text-align: center;
+}
+
+figure > a {
+  display: block;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+img.pixelated {
+  image-rendering: pixelated;
+}
+
+img:not(.transparent) {
+  background-color: var(--fg);
+}
+
+img.wide,
+a:has(> img.wide) {
+  width: 100%;
+}
+
+picture {
+  display: block;
+  text-align: center;
+}
+
+figcaption {
+  font-style: italic;
+  text-align: center;
+  margin-top: 0;
+}
+
+table {
+  margin: auto;
+  border-collapse: collapse;
+  width: fit-content;
+}
+
+table,
+pre {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+code {
+  font-family: monospace;
+}
+
+code {
+  padding: 2px;
+  outline: var(--border);
+  margin: 0;
+}
+
+pre code {
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+pre {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: var(--padding);
+  outline: var(--border);
+}
+
+th,
+td {
+  border: var(--border);
+  padding-inline: var(--padding);
+}
+
+/* Navigation bar and footer */
+nav ul,
+footer ul {
+  gap: 0 1em;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+nav a,
+footer > ul > li,
+.hidden:focus {
+  height: 3em;
+  display: inline-flex;
+  align-items: center;
+}
+
+.right {
+  margin-left: auto;
+}
+
+.active a {
+  color: var(--fg);
+  text-decoration: none;
+}
+
+nav .home a {
+  font-weight: bold;
+}
+
+nav img {
+  height: 50%;
+  width: auto;
+  margin-right: 1em;
+}
+
+/* Highlight selected and active elements */
+.hidden {
+  left: -99em;
+  background-color: var(--bg);
+  position: absolute;
+}
+
+.hidden:focus {
+  left: 0em;
+}
+
+:focus,
+a:hover,
+input[type="submit"]:hover {
+  outline: 4px solid var(--accent);
+}
+
+label:has(+ input[type="text"]:is(:hover, :focus)) {
+  text-decoration: underline; /*Underline current input label */
+  border-color: var(--fg);
+}
+
+input:hover {
+  border-color: var(--accent);
+}
+
+input:focus {
+  outline-color: var(--fg);
+  border-color: var(--fg);
+}
+input[type="submit"]:is(:focus, :hover) {
+  outline-color: var(--accent);
+  background-color: var(--bg);
+  color: var(--accent);
+}
+
+/* eslint-disable-next-line css/use-baseline */
+::selection {
+  background-color: var(--accent);
+  color: var(--bg);
+  -webkit-text-stroke-width: 2em;
+  text-decoration: inherit;
+  text-decoration-color: inherit;
+}
+
+/* Forms */
+input,
+button {
+  min-width: 3em;
+  border: var(--border);
+  background-color: transparent;
+  padding: var(--padding);
+  height: 2.5em;
+  box-sizing: border-box;
+}
+
+input[type="submit"],
+button {
+  background-color: var(--accent);
+  color: var(--bg);
+  border: none;
+}
+
+input[type="text"] {
+  width: 100%;
+  display: block;
+}
+
+/* Only use placeholders to indicate default options - dont include data about what is expected in them */
+input::placeholder {
+  color: var(--fg);
+  font-style: italic;
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+}
+
+div input[type="text"] {
+  flex: 1 1 12em;
+}
+
+form div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--padding);
+}
+
+fieldset {
+  min-width: 0;
+  border: var(--border);
+}

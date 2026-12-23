@@ -1,0 +1,36 @@
+<%
+const pages = [
+  ["/", '<img src="/favicon.ico" class="transparent pixelated" width="16" height="16" alt="">Home', ["home"]],
+  ["/time", "Time"],
+  ["/404", "Not found", ["right"]], // Anything after this is also shown on the right side
+]
+
+/**
+ * Converts a list of navbar links into HTML, adding the 'active' class to the current page
+ * @param {Array<[string, string, string[]?]>} links List of things to render formatted as link, content, optional classes
+ * @returns {string} List items to be used in the navbar HTML
+ */
+function renderLinks(links) {
+  let output = "";
+  for (const [src, name, classList=""] of links) {
+
+    // Create the list of classes
+    let classListCopy = [...classList];
+    if (urlPath === src) {
+      classListCopy.push("active")
+    }
+    let classes = ""
+    if (classListCopy.length > 0) {
+      classes = `class="${classListCopy.join(" ")}"`
+    }
+    
+    output += `<li ${classes}><a href="${src}">${name}</a></li>`
+  }
+  return output
+}
+%>
+<nav>
+  <h2 class="hidden">Navigation</h2>
+  <ul><%- renderLinks(pages) %></ul>
+</nav>
+

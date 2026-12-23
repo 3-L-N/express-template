@@ -1,1 +1,7 @@
-/home/me/Desktop/workspace/express-template/.gitignore
+/node_modules/
+
+.env
+/nginx/fullchain.pem
+/nginx/privkey.pem
+
+/dist/

@@ -19,7 +19,7 @@ This is a single-context repository:
 ├── docs/
 │   ├── GLOSSARY.md
 │   └── adr/
-└── website/
+└── src/
 ```
 
 ## Use the glossary's vocabulary
