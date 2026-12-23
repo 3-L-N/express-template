@@ -62,6 +62,8 @@ _italicized text_
 
 HTML can be included directly in the markdown:
 
+<p class="obfuscated">random lol</p>
+
 <form action="/private-page" method="get">
   <fieldset>
     <legend>Test this with "granted", "error", and other values</legend>

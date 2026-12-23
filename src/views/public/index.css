@@ -193,9 +193,12 @@ pre {
 }
 
 code {
+  font-family: monospace;
+}
+
+code {
   padding: 2px;
   outline: var(--border);
-  font-family: monospace;
   margin: 0;
 }
 
